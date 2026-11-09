@@ -1,5 +1,5 @@
-const CACHE = 'eduplanes-review-v1';
-const FILES = ['./', './index.html', './app.mjs', './record.mjs'];
+const CACHE = 'eduplanes-ai-v1';
+const FILES = ['./', './index.html', './app.mjs', './record.mjs', './ai.mjs'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });
