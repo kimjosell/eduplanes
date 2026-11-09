@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<title>PROTOTIPO: guardar y exportar sin conexión</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1e293b; }
+  h1 { color: #1e3a8a; } textarea { width: 100%; min-height: 8rem; box-sizing: border-box; font: inherit; }
+  button, label { display: inline-block; margin: .35rem .35rem .35rem 0; padding: .55rem .8rem; border: 0; border-radius: 6px; background: #1d4ed8; color: white; cursor: pointer; font: inherit; }
+  section { border: 1px solid #cbd5e1; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f1f5f9; padding: .75rem; }
+  #message { min-height: 1.5rem; }
+</style>
+<h1>PROTOTIPO: guardar y exportar sin conexión</h1>
+<p><strong>Pregunta:</strong> ¿Podemos conservar un borrador local, recuperarlo desde un archivo validado y descargar un DOCX legible sin llamar al servidor?</p>
+<p>Prueba desechable. Escribe texto ficticio; el borrador se guarda en este navegador. Cerrar y volver a abrir este archivo permite probar recuperación local. Borrar los datos del navegador elimina el borrador.</p>
+<section>
+  <label for="draft">Observación del grupo</label>
+  <textarea id="draft">El grupo participa con interés en juegos de clasificación.</textarea>
+  <div>
+    <button id="save">Guardar borrador</button>
+    <button id="backup">Descargar respaldo JSON</button>
+    <label for="import">Importar respaldo JSON</label><input id="import" type="file" accept=".json,application/json" hidden>
+    <button id="docx">Descargar DOCX</button>
+  </div>
+  <p id="message" role="status"></p>
+</section>
+<section><h2>Estado completo</h2><pre id="state"></pre></section>
+<section>
+  <h2>Recorridos guiados</h2>
+  <p><strong>1. Recuperación:</strong> Escribe una observación → Guardar borrador → Descargar respaldo JSON → cambia el texto → Importar respaldo JSON.</p>
+  <p><strong>2. Rechazo seguro:</strong> Intenta importar otro JSON o uno con versión distinta. El borrador visible debe permanecer igual.</p>
+  <p><strong>3. Sin conexión:</strong> Guarda este archivo, desconecta internet y pulsa Descargar DOCX. Ábrelo en Word o LibreOffice.</p>
+</section>
+<script>
+  const key = 'eduplanes-PROTOTIPO-offline-v1';
+  const draft = document.querySelector('#draft');
+  const message = document.querySelector('#message');
+  const state = document.querySelector('#state');
+  const encoder = new TextEncoder();
+  const record = text => ({ version: 1, phase: 'Lectura de la realidad', grade: '3° de preescolar', observation: text });
+  const valid = value => value && value.version === 1 && value.phase === 'Lectura de la realidad' && value.grade === '3° de preescolar' && typeof value.observation === 'string';
+  const escaped = text => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  function render(note) {
+    message.textContent = note;
+    state.textContent = JSON.stringify({ saved: localStorage.getItem(key) ? JSON.parse(localStorage.getItem(key)) : null, current: record(draft.value) }, null, 2);
+  }
+  function download(name, blob) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = name; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  document.querySelector('#save').onclick = () => {
+    try { localStorage.setItem(key, JSON.stringify(record(draft.value))); render('Borrador guardado en este navegador.'); }
+    catch { render('No se pudo guardar. Descarga un respaldo antes de cerrar.'); }
+  };
+  document.querySelector('#backup').onclick = () => {
+    download('eduplanes-PROTOTIPO-v1.json', new Blob([JSON.stringify(record(draft.value), null, 2)], { type: 'application/json' }));
+    render('Respaldo descargado.');
+  };
+  document.querySelector('#import').onchange = async event => {
+    try {
+      const incoming = JSON.parse(await event.target.files[0].text());
+      if (!valid(incoming)) throw Error('Formato o versión no compatible.');
+      localStorage.setItem(key, JSON.stringify(incoming));
+      draft.value = incoming.observation;
+      render('Respaldo validado y restaurado.');
+    } catch (error) { render('Importación rechazada: ' + error.message + ' El borrador anterior sigue intacto.'); }
+    event.target.value = '';
+  };
+
+  // Prototype-only ZIP writer: stored entries, sufficient to prove a browser can emit DOCX offline.
+  function zip(files) {
+    const chunks = [], directory = [];
+    let offset = 0;
+    const u16 = n => [n & 255, n >>> 8 & 255];
+    const u32 = n => [...u16(n), ...u16(n >>> 16)];
+    function crc(data) {
+      let value = -1;
+      for (const byte of data) { value ^= byte; for (let i = 0; i < 8; i++) value = value >>> 1 ^ (value & 1 ? 0xedb88320 : 0); }
+      return (value ^ -1) >>> 0;
+    }
+    for (const [name, content] of Object.entries(files)) {
+      const n = encoder.encode(name), d = encoder.encode(content), c = crc(d);
+      const local = new Uint8Array([...u32(0x04034b50), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0), ...n]);
+      chunks.push(local, d);
+      directory.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(c), ...u32(d.length), ...u32(d.length), ...u16(n.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset), ...n]));
+      offset += local.length + d.length;
+    }
+    const dirSize = directory.reduce((sum, d) => sum + d.length, 0);
+    const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(directory.length), ...u16(directory.length), ...u32(dirSize), ...u32(offset), ...u16(0)]);
+    return new Blob([...chunks, ...directory, end], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+  }
+  document.querySelector('#docx').onclick = () => {
+    const xml = '<?xml version="1.0" encoding="UTF-8"?>';
+    const content = xml + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+    const rels = xml + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+    const documentXml = xml + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Lectura de la realidad — 3° de preescolar</w:t></w:r></w:p><w:p><w:r><w:t xml:space="preserve">' + escaped(draft.value) + '</w:t></w:r></w:p></w:body></w:document>';
+    download('eduplanes-PROTOTIPO.docx', zip({ '[Content_Types].xml': content, '_rels/.rels': rels, 'word/document.xml': documentXml }));
+    render('DOCX generado localmente. Ábrelo para comprobar legibilidad.');
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (valid(saved)) draft.value = saved.observation;
+  } catch {}
+  render('Listo para probar.');
+</script>
+</html>

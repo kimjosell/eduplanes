@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototipo: revisión de sugerencias</title>
+  <style>
+    :root { font: 16px/1.5 system-ui, sans-serif; color: #1f2937; background: #f5f7fb; }
+    body { max-width: 960px; margin: 0 auto; padding: 2rem 1rem 4rem; }
+    h1, h2 { color: #172554; }
+    .card { background: white; border: 1px solid #dbe3ef; border-radius: 12px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    .question { border-left: 4px solid #2563eb; padding-left: 1rem; }
+    button { border: 0; border-radius: 8px; background: #2563eb; color: white; padding: .65rem .8rem; margin: .25rem; cursor: pointer; }
+    button.secondary { background: #475569; }
+    button.danger { background: #b91c1c; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .state { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: .75rem; }
+    .metric { background: #eff6ff; border-radius: 8px; padding: .75rem; }
+    .statement { border-top: 1px solid #e5e7eb; padding: .75rem 0; }
+    .badge { display: inline-block; border-radius: 999px; padding: .15rem .5rem; background: #e2e8f0; font-size: .85rem; }
+    .badge.pending { background: #fef3c7; }
+    .badge.accepted, .badge.edited { background: #dcfce7; }
+    .badge.rejected { background: #fee2e2; }
+    #message { min-height: 1.5rem; color: #334155; }
+    .tabs button { background: #cbd5e1; color: #0f172a; }
+    .tabs button.active { background: #172554; color: white; }
+    code { background: #eef2ff; padding: .1rem .25rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Prototipo: revisión de una Lectura de la realidad</h1>
+  <div class="card question">
+    <strong>Pregunta:</strong> ¿Una maestra puede distinguir claramente entre sus observaciones, una sugerencia de IA y una conclusión aprobada, sin que una sugerencia pendiente se convierta accidentalmente en evidencia?
+    <p>Este archivo es desechable. Abre el archivo directamente en el navegador; no guarda datos.</p>
+  </div>
+
+  <div class="card">
+    <h2>Estado actual</h2>
+    <div id="state" class="state"></div>
+    <p id="message"></p>
+    <div id="statements"></div>
+  </div>
+
+  <div class="card">
+    <h2>Prueba libre</h2>
+    <button onclick="dispatch({ type: 'add-observation' })">Agregar observación de la maestra</button>
+    <button onclick="dispatch({ type: 'request-suggestion' })">Pedir sugerencia de IA</button>
+    <button onclick="dispatch({ type: 'accept-suggestion' })">Aceptar sugerencia pendiente</button>
+    <button onclick="dispatch({ type: 'edit-suggestion' })">Editar sugerencia pendiente</button>
+    <button class="danger" onclick="dispatch({ type: 'reject-suggestion' })">Rechazar sugerencia pendiente</button>
+    <button class="secondary" onclick="dispatch({ type: 'approve-record' })">Aprobar el registro</button>
+    <button class="secondary" onclick="reset()">Reiniciar</button>
+  </div>
+
+  <div class="card">
+    <h2>Recorridos guiados</h2>
+    <div class="tabs">
+      <button class="active" data-tab="happy">Camino normal</button>
+      <button data-tab="pending">No aprobar con pendiente</button>
+      <button data-tab="reject">Rechazar una sugerencia</button>
+    </div>
+    <div id="walkthrough"></div>
+  </div>
+
+  <script>
+    // Portable prototype logic: no DOM access, persistence, or network calls.
+    const initialState = () => ({
+      phase: 'Lectura de la realidad', grade: '3° de preescolar', approved: false,
+      statements: [], message: 'El registro está listo para comenzar.', nextId: 1
+    });
+
+    let state = initialState();
+    let currentTab = 'happy';
+
+    function reducer(current, action) {
+      const next = structuredClone(current);
+      const id = next.nextId;
+      const pending = next.statements.find(item => item.kind === 'ai' && item.review === 'pendiente');
+      if (action.type === 'add-observation') {
+        next.approved = false;
+        next.statements.push({ id, kind: 'teacher', evidence: 'observación de la maestra', review: 'registrada', text: 'Observación escrita por la maestra.' });
+        next.nextId++;
+        next.message = 'La observación queda como evidencia de la maestra, no como sugerencia de IA.';
+      } else if (action.type === 'request-suggestion') {
+        next.approved = false;
+        next.statements.push({ id, kind: 'ai', evidence: 'sugerencia de IA', review: 'pendiente', text: 'Posibilidad sugerida por la IA: explorar esta situación con una pregunta abierta.' });
+        next.nextId++;
+        next.message = 'La sugerencia está pendiente; todavía no es una conclusión.';
+      } else if (['accept-suggestion', 'edit-suggestion', 'reject-suggestion'].includes(action.type)) {
+        if (!pending) { next.message = 'No hay una sugerencia pendiente para revisar.'; return next; }
+        next.approved = false;
+        pending.review = action.type === 'accept-suggestion' ? 'aceptada' : action.type === 'edit-suggestion' ? 'editada' : 'rechazada';
+        if (pending.review === 'editada') { pending.originalText = pending.text; pending.text = 'Texto editado y asumido por la maestra.'; }
+        next.message = `La sugerencia ahora está marcada como: ${pending.review}.`;
+      } else if (action.type === 'approve-record') {
+        if (next.statements.some(item => item.kind === 'ai' && item.review === 'pendiente')) {
+          next.message = 'No se puede aprobar: primero revisa cada sugerencia pendiente.';
+          return next;
+        }
+        if (!next.statements.some(item => item.kind === 'teacher')) {
+          next.message = 'No se puede aprobar: falta al menos una observación de la maestra.';
+          return next;
+        }
+        next.approved = true;
+        next.message = 'Registro aprobado por la maestra.';
+      }
+      return next;
+    }
+
+    function dispatch(action) { state = reducer(state, action); render(); }
+    function reset() { state = initialState(); render(); }
+
+    const scenarios = {
+      happy: {
+        title: 'Camino normal',
+        description: 'Agrega una observación, pide una sugerencia, revísala y aprueba el registro.',
+        steps: [
+          ['Agregar observación', { type: 'add-observation' }],
+          ['Pedir sugerencia', { type: 'request-suggestion' }],
+          ['Aceptar sugerencia', { type: 'accept-suggestion' }],
+          ['Aprobar registro', { type: 'approve-record' }]
+        ]
+      },
+      pending: {
+        title: 'Una pendiente no se vuelve conclusión',
+        description: 'Intenta aprobar antes de revisar la sugerencia. Observa que el modelo bloquea la aprobación.',
+        steps: [
+          ['Agregar observación', { type: 'add-observation' }],
+          ['Pedir sugerencia', { type: 'request-suggestion' }],
+          ['Intentar aprobar', { type: 'approve-record' }],
+          ['Aceptar sugerencia', { type: 'accept-suggestion' }],
+          ['Aprobar registro', { type: 'approve-record' }]
+        ]
+      },
+      reject: {
+        title: 'La maestra puede rechazar',
+        description: 'Rechaza la sugerencia y confirma que el registro puede aprobarse sin convertirla en evidencia.',
+        steps: [
+          ['Agregar observación', { type: 'add-observation' }],
+          ['Pedir sugerencia', { type: 'request-suggestion' }],
+          ['Rechazar sugerencia', { type: 'reject-suggestion' }],
+          ['Aprobar registro', { type: 'approve-record' }]
+        ]
+      }
+    };
+
+    function render() {
+      const pending = state.statements.filter(item => item.review === 'pendiente').length;
+      document.querySelector('#state').innerHTML = `
+        <div class="metric"><strong>Fase</strong><br>${state.phase}</div>
+        <div class="metric"><strong>Grado</strong><br>${state.grade}</div>
+        <div class="metric"><strong>Sugerencias pendientes</strong><br>${pending}</div>
+        <div class="metric"><strong>Registro</strong><br>${state.approved ? 'Aprobado' : 'En revisión'}</div>`;
+      document.querySelector('#message').textContent = state.message;
+      document.querySelector('#statements').innerHTML = state.statements.length
+        ? `<h3>Contenido del registro</h3>${state.statements.map(item => `<div class="statement"><span class="badge ${item.review}">${item.evidence}</span> <span class="badge ${item.review}">${item.review}</span><br>${item.text}${item.originalText ? `<br><small>Texto original de IA: ${item.originalText}</small>` : ''}</div>`).join('')}`
+        : '<p>Aún no hay contenido.</p>';
+      renderWalkthrough();
+    }
+
+    function renderWalkthrough() {
+      const scenario = scenarios[currentTab];
+      document.querySelector('#walkthrough').innerHTML = `<p><strong>${scenario.title}:</strong> ${scenario.description}</p><button class="secondary" onclick="reset()">Reiniciar recorrido</button><div>${scenario.steps.map(([label, action], index) => `<button onclick='dispatch(${JSON.stringify(action)})'>${index + 1}. ${label}</button>`).join('')}</div>`;
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
+      currentTab = button.dataset.tab;
+      document.querySelectorAll('[data-tab]').forEach(item => item.classList.toggle('active', item === button));
+      reset();
+    }));
+    render();
+  </script>
+</body>
+</html>
