@@ -1,4 +1,5 @@
 import { loadRecord, saveRecord, reviewSuggestion, approveRecord } from './record.mjs';
+import { requestSuggestions } from './ai.mjs';
 import { exportBackup, restoreBackup, createDocx } from './export.mjs';
 
 const form = document.querySelector('#record');
@@ -67,14 +68,18 @@ if (record) {
   };
   form.addEventListener('input', event => { if (!event.target.closest('#suggestions')) save(); });
   form.addEventListener('submit', event => { event.preventDefault(); save(); });
-  document.querySelector('#samples').addEventListener('click', () => {
-    if (record.suggestions.length) return;
-    record.suggestions = [
-      { id: 'sample-1', origin: 'ai-suggestion', kind: 'question', originalText: '¿En qué momentos aparecen las dificultades observadas?', text: '¿En qué momentos aparecen las dificultades observadas?', review: 'pending' },
-      { id: 'sample-2', origin: 'ai-suggestion', kind: 'possibility', originalText: 'Podría explorarse una actividad con los materiales disponibles.', text: 'Podría explorarse una actividad con los materiales disponibles.', review: 'pending' },
-      { id: 'sample-3', origin: 'ai-suggestion', kind: 'question', originalText: '¿Qué apoyos del grupo podrían ayudar?', text: '¿Qué apoyos del grupo podrían ayudar?', review: 'pending' }
-    ];
-    record.approval = 'needs-approval'; persist(); renderSuggestions(); showApproval();
+  document.querySelector('#samples').addEventListener('click', async event => {
+    const approvedContext = record.approval === 'approved' ? record.sections.context : '';
+    const context = { answers: record.answers, approvedContext };
+    if (!window.confirm(`Esto se enviará a la IA:\n${JSON.stringify(context)}\n\nConfirma que no contiene nombres ni datos que identifiquen a una niña o niño.`)) return;
+    event.currentTarget.disabled = true;
+    status.textContent = 'Generando sugerencias…';
+    try {
+      const message = await requestSuggestions(record, fetch, approvedContext);
+      if (message) status.textContent = message;
+      else { persist(); renderSuggestions(); showApproval(); }
+    } catch { status.textContent = 'No se pudieron generar sugerencias. Inténtalo de nuevo.'; }
+    finally { event.currentTarget.disabled = false; }
   });
   document.querySelector('#approve').addEventListener('click', () => {
     save();
