@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRecord } from '../record.mjs';
-import { exportBackup, importBackup, createDocx } from '../export.mjs';
+import { createRecord, loadRecord, saveRecord } from '../record.mjs';
+import { exportBackup, importBackup, restoreBackup, createDocx } from '../export.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { execFileSync } from 'node:child_process';
@@ -20,8 +20,11 @@ test('a teacher can restore an editable record with evidence and review history'
 test('an invalid backup cannot replace the current draft', () => {
   const current = createRecord();
   current.answers.learning = 'Conservo mi trabajo.';
-  assert.throws(() => importBackup('{"version":1,"answers":{}}'), /respaldo/i);
-  assert.equal(current.answers.learning, 'Conservo mi trabajo.');
+  const data = new Map();
+  const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  saveRecord(storage, current);
+  assert.throws(() => restoreBackup('{"version":1,"answers":{}}', storage), /respaldo/i);
+  assert.equal(loadRecord(storage).answers.learning, 'Conservo mi trabajo.');
 });
 
 test('a teacher can open a readable DOCX with labeled, reviewed content', async () => {

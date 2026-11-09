@@ -1,5 +1,5 @@
 import { loadRecord, saveRecord, reviewSuggestion, approveRecord } from './record.mjs';
-import { exportBackup, importBackup, createDocx } from './export.mjs';
+import { exportBackup, restoreBackup, createDocx } from './export.mjs';
 
 const form = document.querySelector('#record');
 const status = document.querySelector('#status');
@@ -104,8 +104,7 @@ document.querySelector('#restore').addEventListener('change', async event => {
   const file = event.target.files[0];
   if (!file) return;
   try {
-    const restored = importBackup(await file.text());
-    saveRecord(localStorage, restored);
+    const restored = restoreBackup(await file.text(), localStorage);
     record = restored;
     for (const [key, value] of Object.entries(record.answers)) form.elements[key].value = value;
     for (const [key, value] of Object.entries(record.sections)) if (form.elements[key]) form.elements[key].value = value;

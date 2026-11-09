@@ -1,4 +1,4 @@
-import { createRecord } from './record.mjs';
+import { createRecord, saveRecord } from './record.mjs';
 
 export function exportBackup(record) {
   validate(record);
@@ -9,6 +9,12 @@ export function importBackup(json) {
   let record;
   try { record = JSON.parse(json); } catch { throw new Error('El respaldo no es un JSON válido.'); }
   validate(record);
+  return record;
+}
+
+export function restoreBackup(json, storage) {
+  const record = importBackup(json);
+  saveRecord(storage, record);
   return record;
 }
 
