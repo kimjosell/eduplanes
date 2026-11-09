@@ -48,6 +48,9 @@ export async function createDocx(record, library = globalThis.docx) {
         children.push(new Paragraph(`${label}: ${entry.text ?? ''}`));
       }
     }
+    if (key === 'aiSuggestions') for (const suggestion of record.suggestions ?? []) {
+      if (['accepted', 'edited'].includes(suggestion.review)) children.push(new Paragraph(`Sugerencia de IA ${suggestion.kind === 'question' ? '· Pregunta' : '· Posibilidad'} · revisada por la docente: ${suggestion.text}`));
+    }
   }
   const document = new Document({ sections: [{ children }] });
   return Packer.toBlob(document);
@@ -60,7 +63,12 @@ function validate(record) {
     && record.answers && typeof record.answers === 'object' && !Array.isArray(record.answers)
     && Object.keys(expected.answers).every(key => typeof record.answers[key] === 'string')
     && record.sections && typeof record.sections === 'object' && !Array.isArray(record.sections)
-    && Object.keys(expected.sections).every(key => typeof record.sections[key] === 'string' || Array.isArray(record.sections[key]))
+    && Object.keys(expected.sections).every(key => typeof record.sections[key] === 'string')
+    && Array.isArray(record.suggestions)
+    && record.suggestions.every(item => item && typeof item === 'object' && typeof item.id === 'string'
+      && item.origin === 'ai-suggestion' && ['question', 'possibility'].includes(item.kind)
+      && ['pending', 'accepted', 'edited', 'rejected'].includes(item.review)
+      && typeof item.originalText === 'string' && typeof item.text === 'string')
     && ['needs-approval', 'approved'].includes(record.approval);
   if (!valid) throw new Error('Formato de respaldo no compatible.');
 }

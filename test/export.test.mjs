@@ -12,7 +12,7 @@ import { join } from 'node:path';
 test('a teacher can restore an editable record with evidence and review history', () => {
   const original = createRecord();
   original.answers.learning = 'El grupo reconoce sus nombres.';
-  original.sections.aiSuggestions = [{ origin: 'ai', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' }];
+  original.suggestions = [{ id: 'one', origin: 'ai-suggestion', kind: 'question', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' }];
   const restored = importBackup(exportBackup(original));
   assert.deepEqual(restored, original);
 });
@@ -30,9 +30,9 @@ test('a teacher can open a readable DOCX with labeled, reviewed content', async 
   record.answers.learning = 'El grupo reconoce sus nombres.';
   record.sections.observations = 'Vi a varios reconocer letras.';
   record.sections.interpretations = 'Quizá ayuda el juego.';
-  record.sections.aiSuggestions = [
-    { origin: 'ai', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' },
-    { origin: 'ai', review: 'rejected', originalText: 'Diagnóstico', text: 'Diagnóstico' }
+  record.suggestions = [
+    { id: 'one', origin: 'ai-suggestion', kind: 'question', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' },
+    { id: 'two', origin: 'ai-suggestion', kind: 'possibility', review: 'rejected', originalText: 'Diagnóstico', text: 'Diagnóstico' }
   ];
   record.approval = 'approved';
   const bytes = await createDocx(record, library);
