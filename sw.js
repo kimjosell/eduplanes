@@ -1,5 +1,5 @@
-const CACHE = 'eduplanes-intake-v1';
-const FILES = ['./', './index.html', './app.mjs', './record.mjs'];
+const CACHE = 'eduplanes-export-v1';
+const FILES = ['./', './index.html', './app.mjs', './record.mjs', './export.mjs', './vendor/docx-9.6.1.iife.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

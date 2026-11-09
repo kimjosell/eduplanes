@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRecord } from '../record.mjs';
+import { exportBackup, importBackup, createDocx } from '../export.mjs';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('a teacher can restore an editable record with evidence and review history', () => {
+  const original = createRecord();
+  original.answers.learning = 'El grupo reconoce sus nombres.';
+  original.sections.aiSuggestions = [{ origin: 'ai', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' }];
+  const restored = importBackup(exportBackup(original));
+  assert.deepEqual(restored, original);
+});
+
+test('an invalid backup cannot replace the current draft', () => {
+  const current = createRecord();
+  current.answers.learning = 'Conservo mi trabajo.';
+  assert.throws(() => importBackup('{"version":1,"answers":{}}'), /respaldo/i);
+  assert.equal(current.answers.learning, 'Conservo mi trabajo.');
+});
+
+test('a teacher can open a readable DOCX with labeled, reviewed content', async () => {
+  const library = vm.runInNewContext(readFileSync(new URL('../vendor/docx-9.6.1.iife.js', import.meta.url), 'utf8') + ';docx', { setTimeout, clearTimeout, Blob, TextEncoder, Uint8Array });
+  const record = createRecord();
+  record.answers.learning = 'El grupo reconoce sus nombres.';
+  record.sections.observations = 'Vi a varios reconocer letras.';
+  record.sections.interpretations = 'Quizá ayuda el juego.';
+  record.sections.aiSuggestions = [
+    { origin: 'ai', review: 'edited', originalText: '¿Leen?', text: '¿Reconocen letras?' },
+    { origin: 'ai', review: 'rejected', originalText: 'Diagnóstico', text: 'Diagnóstico' }
+  ];
+  record.approval = 'approved';
+  const bytes = await createDocx(record, library);
+  const path = join(mkdtempSync(join(tmpdir(), 'eduplanes-docx-')), 'registro.docx');
+  writeFileSync(path, Buffer.from(await bytes.arrayBuffer()));
+  const content = execFileSync('unzip', ['-p', path, 'word/document.xml'], { encoding: 'utf8' });
+  assert.match(content, /El grupo reconoce sus nombres/);
+  assert.match(content, /¿Reconocen letras/);
+  assert.doesNotMatch(content, /Diagnóstico/);
+  assert.match(content, /Observaciones de la docente/);
+  assert.match(content, /Aprobado por la docente/);
+});
