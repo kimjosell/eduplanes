@@ -9,7 +9,8 @@
   legend { font-weight: 700; font-size: 1.2rem; } label { display: block; margin: 1rem 0 .3rem; font-weight: 600; }
   textarea { box-sizing: border-box; width: 100%; min-height: 5rem; padding: .6rem; font: inherit; border: 1px solid #607c70; border-radius: .4rem; }
   textarea:focus-visible { outline: 3px solid #146e55; } .notice { padding: 1rem; border-left: 4px solid #ad671f; background: #fff6e9; }
-  .hint { color: #3f5f54; } #status { min-height: 1.5rem; } button { font: inherit; padding: .65rem 1rem; }
+  .hint { color: #3f5f54; } #status { min-height: 1.5rem; } button { font: inherit; padding: .65rem 1rem; margin: .25rem; }
+  .suggestion { border: 1px solid #b9cbc3; padding: .75rem; margin: .75rem 0; } .suggestion p { margin: .4rem 0; }
 </style>
 <main>
   <h1>Lectura de la realidad</h1>
@@ -40,10 +41,15 @@
       <label for="interpretations">Interpretaciones de la docente · lo que crees que puede significar</label><textarea id="interpretations"></textarea>
       <label for="resourcesAndBarriers">Recursos y barreras · interpretación de la docente</label><textarea id="resourcesAndBarriers"></textarea>
       <label for="challenges">Situaciones o desafíos relevantes · interpretación de la docente</label><textarea id="challenges"></textarea>
-      <h2>Preguntas y posibilidades de IA</h2><p>Disponible en una próxima etapa.</p>
+      <h2>Preguntas y posibilidades de IA</h2>
+      <p class="hint">Ejemplos para probar la revisión. No son observaciones ni diagnósticos del grupo.</p>
+      <button type="button" id="samples">Agregar sugerencias de ejemplo</button>
+      <div id="suggestions"></div>
       <label for="conclusions">Conclusiones de la docente</label><textarea id="conclusions"></textarea>
     </fieldset>
     <button type="submit">Guardar borrador</button>
+    <button type="button" id="approve">Aprobar registro</button>
+    <p id="approval" role="status" aria-live="polite"></p>
   </form>
 </main>
 <script type="module" src="./app.mjs"></script>
