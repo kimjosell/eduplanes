@@ -15,3 +15,4 @@
 Run with `npm install` then `BEDROCK_MODEL_ID=<model> npm run server`. For local Floci, also set `FLOCI_ENDPOINT=http://localhost:4566`; credentials remain backend-only. Browser and endpoint use the same origin.
 
 Provider data handling, real Floci integration, and browser verification remain pilot gates.
+The development server binds only `127.0.0.1`. Any public deployment requires authentication and rate limiting before exposing the paid Bedrock endpoint.

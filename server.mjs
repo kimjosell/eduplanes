@@ -28,7 +28,7 @@ export function createServer(generate = bedrockSuggestions) {
   return httpServer(async (req, res) => {
     const send = (status, data) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
     if (req.method === 'GET') {
-      const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/app.mjs': ['app.mjs', 'text/javascript'], '/record.mjs': ['record.mjs', 'text/javascript'], '/ai.mjs': ['ai.mjs', 'text/javascript'], '/sw.js': ['sw.js', 'text/javascript'] };
+      const files = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/app.mjs': ['app.mjs', 'text/javascript'], '/record.mjs': ['record.mjs', 'text/javascript'], '/ai.mjs': ['ai.mjs', 'text/javascript'], '/export.mjs': ['export.mjs', 'text/javascript'], '/vendor/docx-9.6.1.iife.js': ['vendor/docx-9.6.1.iife.js', 'text/javascript'], '/sw.js': ['sw.js', 'text/javascript'] };
       const file = files[req.url];
       if (!file) return send(404, { error: 'No disponible.' });
       try { res.writeHead(200, { 'content-type': `${file[1]}; charset=utf-8` }); res.end(await readFile(new URL(file[0], import.meta.url))); }
@@ -59,4 +59,4 @@ export function createServer(generate = bedrockSuggestions) {
   });
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) createServer().listen(process.env.PORT || 8001);
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) createServer().listen(process.env.PORT || 8001, '127.0.0.1');

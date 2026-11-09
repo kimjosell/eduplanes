@@ -16,7 +16,7 @@
   <h1>Lectura de la realidad</h1>
   <p>Registro individual · 3° de preescolar</p>
   <p class="notice">Describe al grupo; no escribas nombres ni datos que permitan identificar a una niña o niño.</p>
-  <p class="notice">Este borrador se guarda solo en este navegador. Si borras los datos del navegador o cambias de dispositivo, puedes perderlo. La descarga de una copia de respaldo llegará en una próxima etapa.</p>
+  <p class="notice">Este borrador se guarda solo en este navegador. Si borras los datos del navegador o cambias de dispositivo, puedes perderlo. Descarga una copia de respaldo con frecuencia.</p>
   <p id="status" role="status" aria-live="polite"></p>
   <form id="record">
     <fieldset><legend>Observaciones del grupo</legend>
@@ -51,6 +51,13 @@
     <button type="button" id="approve">Aprobar registro</button>
     <p id="approval" role="status" aria-live="polite"></p>
   </form>
+  <section aria-label="Respaldo y exportación">
+    <h2>Respaldo y documento</h2>
+    <button id="backup" type="button">Descargar respaldo editable (.json)</button>
+    <label for="restore">Restaurar respaldo (.json)</label><input id="restore" type="file" accept=".json,application/json">
+    <button id="docx" type="button">Descargar documento (.docx)</button>
+  </section>
 </main>
+<script src="./vendor/docx-9.6.1.iife.js"></script>
 <script type="module" src="./app.mjs"></script>
 </html>

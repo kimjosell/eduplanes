@@ -1,9 +1,11 @@
 import { loadRecord, saveRecord, reviewSuggestion, approveRecord } from './record.mjs';
 import { requestSuggestions } from './ai.mjs';
+import { exportBackup, restoreBackup, createDocx } from './export.mjs';
 
 const form = document.querySelector('#record');
 const status = document.querySelector('#status');
 let record;
+let refresh = () => {};
 try {
   record = loadRecord(localStorage);
 } catch {
@@ -69,7 +71,7 @@ if (record) {
   document.querySelector('#samples').addEventListener('click', async event => {
     const approvedContext = record.approval === 'approved' ? record.sections.context : '';
     const context = { answers: record.answers, approvedContext };
-    if (!window.confirm(`Esto se enviará a la IA:\n${JSON.stringify(context, null, 2)}\n\nConfirma que no contiene nombres ni datos que identifiquen a una niña o niño.`)) return;
+    if (!window.confirm(`Esto se enviará a la IA:\n${JSON.stringify(context)}\n\nConfirma que no contiene nombres ni datos que identifiquen a una niña o niño.`)) return;
     event.currentTarget.disabled = true;
     status.textContent = 'Generando sugerencias…';
     try {
@@ -84,7 +86,43 @@ if (record) {
     try { approveRecord(record); persist(); showApproval(); }
     catch (error) { status.textContent = error.message; }
   });
-  renderSuggestions(); showApproval();
+  refresh = () => { renderSuggestions(); showApproval(); };
+  refresh();
 }
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+document.querySelector('#backup').addEventListener('click', () => {
+  if (!record) return;
+  try { download(new Blob([exportBackup(record)], { type: 'application/json' }), 'eduplanes-record-v1.json'); }
+  catch { status.textContent = 'No se pudo descargar el respaldo.'; }
+});
+
+document.querySelector('#restore').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try {
+    const restored = restoreBackup(await file.text(), localStorage);
+    record = restored;
+    for (const [key, value] of Object.entries(record.answers)) form.elements[key].value = value;
+    for (const [key, value] of Object.entries(record.sections)) if (form.elements[key]) form.elements[key].value = value;
+    refresh();
+    status.textContent = 'Respaldo restaurado.';
+  } catch (error) { status.textContent = `No se restauró el respaldo: ${error.message}`; }
+  event.target.value = '';
+});
+
+document.querySelector('#docx').addEventListener('click', async () => {
+  if (!record) return;
+  try { download(await createDocx(record), 'lectura-de-la-realidad.docx'); }
+  catch { status.textContent = 'No se pudo crear el documento.'; }
+});
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});

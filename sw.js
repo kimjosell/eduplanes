@@ -1,5 +1,5 @@
-const CACHE = 'eduplanes-ai-v1';
-const FILES = ['./', './index.html', './app.mjs', './record.mjs', './ai.mjs'];
+const CACHE = 'eduplanes-ai-export-v1';
+const FILES = ['./', './index.html', './app.mjs', './record.mjs', './ai.mjs', './export.mjs', './vendor/docx-9.6.1.iife.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
 });

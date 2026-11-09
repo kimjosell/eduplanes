@@ -40,7 +40,10 @@ test('browser action leaves record unchanged on failed response and adds pending
   assert.equal(JSON.stringify(record), before);
   await assert.rejects(requestSuggestions(record, async () => ({ ok: true, json: async () => ({ suggestions: [{ kind: 'diagnosis', text: 'Tiene un trastorno.' }] }) })));
   assert.equal(JSON.stringify(record), before);
-  await requestSuggestions(record, async () => ({ ok: true, json: async () => ({ suggestions: [{ kind: 'possibility', text: 'Explorar juegos con libros.' }] }) }));
+  await requestSuggestions(record, async (_url, options) => {
+    assert.equal(options.body, JSON.stringify({ answers, approvedContext: '' }));
+    return { ok: true, json: async () => ({ suggestions: [{ kind: 'possibility', text: 'Explorar juegos con libros.' }] }) };
+  });
   assert.equal(record.suggestions[0].origin, 'ai-suggestion');
   assert.equal(record.suggestions[0].review, 'pending');
 });
@@ -50,5 +53,14 @@ test('provider failure returns a retryable error without echoing classroom conte
     const response = await fetch(`${base}/api/suggestions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers }) });
     assert.equal(response.status, 502);
     assert.doesNotMatch(JSON.stringify(await response.json()), /El grupo reconoce letras/);
+  });
+});
+
+test('same-origin app serves AI and offline export assets', async () => {
+  await withServer(async () => ({ suggestions: [] }), async base => {
+    for (const path of ['/', '/ai.mjs', '/export.mjs', '/vendor/docx-9.6.1.iife.js', '/sw.js']) {
+      const response = await fetch(base + path);
+      assert.equal(response.status, 200, path);
+    }
   });
 });
