@@ -1,6 +1,7 @@
 export async function requestSuggestions(record, fetcher = fetch, approvedContext = '') {
+  const answers = Object.fromEntries(Object.entries(record.answers).map(([key, value]) => [key, typeof value === 'string' ? value : value.text]));
   const response = await fetcher('/api/suggestions', { method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ answers: record.answers, approvedContext }), signal: AbortSignal.timeout(15000) });
+    body: JSON.stringify({ answers, approvedContext }), signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error('No se pudieron generar sugerencias. Inténtalo de nuevo.');
   const result = await response.json();
   if (!result || Object.keys(result).some(key => !['suggestions', 'needMoreContext'].includes(key)) ||

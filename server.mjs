@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const fields = ['learning', 'difficulties', 'interests', 'families', 'community', 'resources', 'barriers', 'strengths'];
+const directIdentifier = /(?:[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?52[\s.-]?)?(?:\d[\s.-]?){10,})/i;
 const validItems = items => Array.isArray(items) && items.length <= 3 && items.every(item =>
   item && Object.keys(item).sort().join() === 'kind,text' && ['question', 'possibility'].includes(item.kind) &&
   typeof item.text === 'string' && item.text.trim().length > 0 && item.text.length <= 500);
@@ -46,6 +47,8 @@ export function createServer(generate = bedrockSuggestions) {
           !fields.every(key => typeof input.answers[key] === 'string' && input.answers[key].length <= 1000) ||
           (input.approvedContext !== undefined && (typeof input.approvedContext !== 'string' || input.approvedContext.length > 2000)))
         return send(400, { error: 'Contexto no válido.' });
+      if (Object.values(input.answers).some(value => directIdentifier.test(value)) || (input.approvedContext && directIdentifier.test(input.approvedContext)))
+        return send(400, { error: 'El contexto parece incluir datos de contacto. Elimina nombres, teléfonos y correos antes de continuar.' });
       if (!input.answers.learning.trim() || !input.answers.difficulties.trim() || !input.answers.resources.trim())
         return send(200, { suggestions: [], needMoreContext: 'Completa los aprendizajes, las dificultades observadas y los recursos disponibles.' });
       const output = await generate(input);
