@@ -56,6 +56,14 @@ test('provider failure returns a retryable error without echoing classroom conte
   });
 });
 
+test('endpoint rejects obvious contact details before calling the provider', async () => {
+  await withServer(async () => { throw new Error('provider should not run'); }, async base => {
+    const response = await fetch(`${base}/api/suggestions`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers: { ...answers, learning: 'Escribe a docente@example.com.' } }) });
+    assert.equal(response.status, 400);
+    assert.match((await response.json()).error, /datos de contacto/);
+  });
+});
+
 test('same-origin app serves AI and offline export assets', async () => {
   await withServer(async () => ({ suggestions: [] }), async base => {
     for (const path of ['/', '/ai.mjs', '/export.mjs', '/vendor/docx-9.6.1.iife.js', '/sw.js']) {

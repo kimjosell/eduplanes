@@ -6,20 +6,20 @@ test('a teacher can reopen and edit a saved Lectura de la realidad draft', () =>
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
   const record = createRecord();
-  record.answers.learning = 'El grupo reconoce sus nombres.';
-  record.answers.difficulties = 'Escuché que varios confunden sonidos iniciales.';
-  record.answers.resources = 'Tenemos biblioteca de aula.';
-  record.sections.interpretations = 'Tal vez falta tiempo para practicar.';
+  record.answers.learning.text = 'El grupo reconoce sus nombres.';
+  record.answers.difficulties.text = 'Escuché que varios confunden sonidos iniciales.';
+  record.answers.resources.text = 'Tenemos biblioteca de aula.';
+  record.sections.interpretations.text = 'Tal vez falta tiempo para practicar.';
   saveRecord(storage, record);
 
   const reopened = loadRecord(storage);
-  assert.equal(reopened.answers.difficulties, record.answers.difficulties);
-  assert.equal(reopened.sections.interpretations, record.sections.interpretations);
+  assert.equal(reopened.answers.difficulties.text, record.answers.difficulties.text);
+  assert.equal(reopened.sections.interpretations.text, record.sections.interpretations.text);
   assert.equal(reopened.phase, 'Lectura de la realidad');
   assert.equal(reopened.grade, '3° de preescolar');
-  reopened.sections.interpretations = 'Necesito observar más.';
+  reopened.sections.interpretations.text = 'Necesito observar más.';
   saveRecord(storage, reopened);
-  assert.equal(loadRecord(storage).sections.interpretations, 'Necesito observar más.');
+  assert.equal(loadRecord(storage).sections.interpretations.text, 'Necesito observar más.');
 });
 
 test('a teacher can review every AI suggestion without changing its origin', () => {
@@ -43,9 +43,9 @@ test('approval requires required answers and no pending suggestions, and content
   const record = createRecord();
   record.suggestions = [{ id: 'a', origin: 'ai-suggestion', kind: 'question', originalText: '¿Qué viste?', text: '¿Qué viste?', review: 'pending' }];
   assert.throws(() => approveRecord(record));
-  record.answers.learning = 'Reconocen sus nombres.';
-  record.answers.difficulties = 'Escuché confusión de sonidos.';
-  record.answers.resources = 'Biblioteca de aula.';
+  record.answers.learning.text = 'Reconocen sus nombres.';
+  record.answers.difficulties.text = 'Escuché confusión de sonidos.';
+  record.answers.resources.text = 'Biblioteca de aula.';
   assert.throws(() => approveRecord(record));
   reviewSuggestion(record, 'a', 'accepted');
   approveRecord(record);
