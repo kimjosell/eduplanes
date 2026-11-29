@@ -1,22 +1,9 @@
-# Eduplanes local run
+# Ejecutar Eduplanes en tu computadora
 
-Install dependencies and start the local server:
+Se requiere Node.js 24. Instala las dependencias con `npm ci`. Para configurar OpenAI, copia `.env.example` a `.env` y abre `.env` en un editor para sustituir el texto de ejemplo por tu clave. No compartas la clave ni la incluyas en Git. Puedes configurar `OPENAI_MODEL` si necesitas elegir un modelo disponible en tu cuenta.
 
-```sh
-npm ci
-BEDROCK_MODEL_ID=your-model-id npm run server
-```
+Inicia Eduplanes con `npm run server` y abre http://127.0.0.1:8001. El servidor carga `.env` si existe; sin él puedes editar, respaldar y exportar, pero las sugerencias de IA necesitan una clave y conexión. Si ya configuraste una variable de entorno en la terminal, esta tiene prioridad.
 
-Open `http://127.0.0.1:8001`. The app saves one draft in this browser. After the first complete load, editing, backup restore, and DOCX export work offline. AI suggestions require a reachable Bedrock Runtime endpoint.
+Para probar la conexión real, escribe datos de ejemplo que no identifiquen a estudiantes y pulsa «Pedir sugerencias de IA». Revisa el contexto antes de confirmar. Esta solicitud usa tu cuenta de OpenAI y puede generar un cargo. Una clave válida por sí sola no garantiza acceso al modelo o saldo disponible.
 
-For local Floci testing, start Floci separately and set its Bedrock Runtime endpoint:
-
-```sh
-BEDROCK_MODEL_ID=your-model-id FLOCI_ENDPOINT=http://localhost:4566 npm run server
-```
-
-`FLOCI_ENDPOINT` accepts only a localhost URL. Without it, the server uses AWS Bedrock with the usual AWS credentials and optional `AWS_REGION`. `npm test` runs the automated checks; the browser journey test requires headless Google Chrome at its standard macOS path and `unzip`.
-
-This setup is for local development. Provider data handling and a live Bedrock or Floci integration must be checked before a teacher pilot. The server binds to loopback and has no public authentication or rate limiting.
-
-The browser application is built with React and TypeScript. `npm run build` type-checks and bundles it; `npm test` builds before running the tests. Node.js 24 is required for the TypeScript tests.
+`npm test` construye la aplicación y ejecuta las pruebas automatizadas sin una clave real. La prueba de navegador requiere Google Chrome en su ubicación habitual de macOS y `unzip`. Después de la primera carga completa, puedes editar, restaurar respaldos y exportar sin conexión.

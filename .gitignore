@@ -1,3 +1,7 @@
 node_modules/
 
 app.js
+
+.env
+.env.*
+!.env.example

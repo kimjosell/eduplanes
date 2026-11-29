@@ -3,7 +3,7 @@
   "type": "module",
   "scripts": {
     "test": "npm run build && node --test",
-    "server": "npm run build && node server.mjs",
+    "server": "npm run build && node --env-file-if-exists=.env server.mjs",
     "build": "tsc --noEmit && esbuild app.tsx --bundle --format=esm --outfile=app.js --minify"
   },
   "dependencies": {
