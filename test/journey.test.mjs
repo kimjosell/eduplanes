@@ -138,6 +138,17 @@ test(
         "¿Cuándo ocurre la dificultad?",
       );
       assert.equal(parsed.suggestions[1].review, "rejected");
+      const updatedBackup = JSON.parse(backup);
+      updatedBackup.suggestions[0].text = 'Texto restaurado';
+      await evaluate(`(async () => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([${JSON.stringify(JSON.stringify(updatedBackup))}], 'backup.json', { type: 'application/json' }));
+        const input = document.getElementById('restore'); input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await eventually("document.querySelector('.suggestion textarea').value === 'Texto restaurado'");
+      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(b => b.textContent === 'Guardar edición').click()");
+      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Texto restaurado');
       await evaluate(
         `(() => { const field = document.getElementById('learning'); field.value = 'Cambio temporal.'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
       );
@@ -172,6 +183,23 @@ test(
       );
       assert.match(documentXml, /¿En qué juegos ocurre/);
       assert.doesNotMatch(documentXml, /Usar tarjetas de colores/);
+      await evaluate(`(() => {
+        window.__originalSetItem = Storage.prototype.setItem;
+        Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
+        const field = document.getElementById('learning');
+        field.value = 'Texto todavía visible';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      await eventually("document.querySelector('#status').textContent.includes('No se pudo guardar')");
+      assert.equal(await evaluate("document.getElementById('learning').value"), 'Texto todavía visible');
+      await evaluate(`(() => {
+        Storage.prototype.setItem = window.__originalSetItem;
+        const field = document.getElementById('learning');
+        field.value = 'Reconocen letras.';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+        document.getElementById('approve').click();
+      })()`);
+      await eventually("document.querySelector('#approval').textContent.includes('aprobado')");
       await eventually("navigator.serviceWorker.controller !== null");
       await command("Network.enable");
       await command("Network.emulateNetworkConditions", {
