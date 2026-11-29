@@ -165,6 +165,28 @@ test(
         await evaluate("document.getElementById('learning').value"),
         "Reconocen letras.",
       );
+      await evaluate(`(async () => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File(['not JSON'], 'bad.json', { type: 'application/json' }));
+        const input = document.getElementById('restore'); input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await eventually("document.querySelector('#status').textContent.includes('No se restauró el respaldo')");
+      assert.equal(await evaluate("document.getElementById('learning').value"), 'Reconocen letras.');
+      await evaluate(`(() => {
+        window.__savedCreateObjectURL = URL.createObjectURL;
+        URL.createObjectURL = () => { throw new Error('download unavailable'); };
+        document.getElementById('backup').click();
+      })()`);
+      await eventually("document.querySelector('#status').textContent === 'No se pudo descargar el respaldo.'");
+      await evaluate("URL.createObjectURL = window.__savedCreateObjectURL");
+      await evaluate(`(() => {
+        window.__savedDocx = window.docx;
+        window.docx = undefined;
+        document.getElementById('docx').click();
+      })()`);
+      await eventually("document.querySelector('#status').textContent === 'No se pudo crear el documento.'");
+      await evaluate("window.docx = window.__savedDocx");
       await evaluate("document.getElementById('docx').click()");
       await eventually(
         "window.__download?.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'",
