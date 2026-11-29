@@ -138,8 +138,8 @@ test(
         "¿Cuándo ocurre la dificultad?",
       );
       assert.equal(parsed.suggestions[1].review, "rejected");
-      await evaluate(`(() => { window.confirm = () => false; document.querySelector('.suggestion textarea').value = 'Edición sin guardar'; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await evaluate(`(() => { window.__cancelConfirmation = false; window.confirm = () => { window.__cancelConfirmation = true; return false; }; document.querySelector('.suggestion textarea').value = 'Edición sin guardar'; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await eventually("window.__cancelConfirmation && document.querySelector('#restore').value === ''");
       assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Edición sin guardar');
       await evaluate(`(() => { window.confirm = () => true; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await eventually("document.querySelector('.suggestion textarea').value === '¿En qué juegos ocurre?'");
