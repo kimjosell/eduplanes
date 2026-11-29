@@ -138,6 +138,11 @@ test(
         "¿Cuándo ocurre la dificultad?",
       );
       assert.equal(parsed.suggestions[1].review, "rejected");
+      await evaluate(`(() => { window.confirm = () => false; document.querySelector('.suggestion textarea').value = 'Edición sin guardar'; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await new Promise(resolve => setTimeout(resolve, 200));
+      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Edición sin guardar');
+      await evaluate(`(() => { window.confirm = () => true; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await eventually("document.querySelector('.suggestion textarea').value === '¿En qué juegos ocurre?'");
       const updatedBackup = JSON.parse(backup);
       updatedBackup.suggestions[0].text = 'Texto restaurado';
       await evaluate(`(async () => {
@@ -251,7 +256,7 @@ test(
       );
       assert.ok(await evaluate("window.__offlineDownload.size > 1000"));
       await evaluate(`(() => {
-        const field = document.getElementById('learning'); field.value = 'Edición sin conexión.';
+        window.confirm = () => true; const field = document.getElementById('learning'); field.value = 'Edición sin conexión.';
         field.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
       await evaluate(`(async () => {

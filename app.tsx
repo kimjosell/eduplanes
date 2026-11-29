@@ -2,13 +2,13 @@ import React, {useEffect, useRef, useState} from "react";
 import {createRoot} from "react-dom/client";
 import {loadRecord, saveRecord, reviewSuggestion, approveRecord} from "./record.ts";
 import {requestSuggestions} from "./ai.ts";
-import {exportBackup, restoreBackup, createDocx} from "./export.ts";
+import {exportBackup, importBackup, createDocx} from "./export.ts";
 type Entry = {text:string; origin:string};
 type Suggestion = {id:string; kind:string; review:string; originalText:string; text:string};
 type RecordData = {answers: Record<string, Entry>; sections: Record<string, Entry>; suggestions: Suggestion[]; approval:string};
 function App() {
  const root=useRef<HTMLElement>(null); const record=useRef<RecordData | null>(null);
- const [status,setStatus]=useState(""); const [revision,setRevision]=useState(0); const [busy,setBusy]=useState(false);
+ const [restoreVersion,setRestoreVersion]=useState(0); const [status,setStatus]=useState(""); const [revision,setRevision]=useState(0); const [busy,setBusy]=useState(false);
  const refresh=()=>setRevision(x=>x+1);
  function fill(){ if(!record.current || !root.current)return; for(const [k,v] of Object.entries({...record.current.answers,...record.current.sections})){const field=root.current.querySelector<HTMLTextAreaElement>(`#${k}`); if(field)field.value=v.text;} }
  useEffect(()=>{try{record.current=loadRecord(localStorage);fill();refresh()}catch{setStatus("No se pudo abrir el borrador guardado. Restaura una copia de respaldo para continuar."); root.current?.querySelectorAll<HTMLButtonElement | HTMLTextAreaElement>("form textarea, form button").forEach(e=>e.disabled=true)} if("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(()=>{});},[]);
@@ -18,10 +18,10 @@ function App() {
  function approve(){if(!record.current)return;saveForm();try{approveRecord(record.current);persist()}catch(e){setStatus((e as Error).message)}}
  function download(blob:Blob,name:string){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
  function backup(){try{if(record.current)download(new Blob([exportBackup(record.current)],{type:"application/json"}),"eduplanes-record-v1.json")}catch{setStatus("No se pudo descargar el respaldo.")}}
- async function restore(e:React.ChangeEvent<HTMLInputElement>){const input=e.currentTarget;const file=input.files?.[0];if(!file)return;try{record.current=restoreBackup(await file.text(),localStorage);root.current?.querySelectorAll<HTMLButtonElement | HTMLTextAreaElement>("form textarea, form button").forEach(e=>e.disabled=false);fill();refresh();setStatus("Respaldo restaurado.")}catch(err){setStatus(`No se restauró el respaldo: ${(err as Error).message}`)}input.value=""}
+ async function restore(e:React.ChangeEvent<HTMLInputElement>){const input=e.currentTarget;const file=input.files?.[0];if(!file)return;try{const restored=importBackup(await file.text());if(!window.confirm("Al restaurar, se reemplazará el registro actual. ¿Deseas continuar?"))return;saveRecord(localStorage,restored);record.current=restored;root.current?.querySelectorAll<HTMLButtonElement | HTMLTextAreaElement>("form textarea, form button").forEach(e=>e.disabled=false);fill();setRestoreVersion(v=>v+1);refresh();setStatus("Respaldo restaurado.")}catch(err){setStatus(`No se restauró el respaldo: ${(err as Error).message}`)}finally{input.value=""}}
  async function docx(){try{if(record.current)download(await createDocx(record.current),"lectura-de-la-realidad.docx")}catch{setStatus("No se pudo crear el documento.")}}
  const approval=record.current?.approval==="approved"?"Registro aprobado por la docente.":"Registro pendiente de aprobación de la docente.";
- const suggestions=record.current?.suggestions.map(s=><article className="suggestion" key={s.id}><p>Sugerencia de IA · {s.kind==="question"?"Pregunta":"Posibilidad"} · {({pending:"Pendiente",accepted:"Aceptada",edited:"Editada por la docente",rejected:"Rechazada"} as Record<string,string>)[s.review]}</p><p>Texto original de IA: {s.originalText}</p><label htmlFor={`edit-${s.id}`}>Revisar texto de IA</label><textarea key={`${s.id}-${s.text}`} id={`edit-${s.id}`} defaultValue={s.text}/>{([["accepted","Aceptar"],["edited","Guardar edición"],["rejected","Rechazar"]] as const).map(([action,caption])=><button type="button" key={action} onClick={()=>{const edit=root.current?.querySelector<HTMLTextAreaElement>(`#edit-${s.id}`);try{reviewSuggestion(record.current,s.id,action,edit?.value);persist()}catch(e){setStatus((e as Error).message);edit?.focus()}}}>{caption}</button>)}</article>);
+ const suggestions=record.current?.suggestions.map(s=><article className="suggestion" key={s.id}><p>Sugerencia de IA · {s.kind==="question"?"Pregunta":"Posibilidad"} · {({pending:"Pendiente",accepted:"Aceptada",edited:"Editada por la docente",rejected:"Rechazada"} as Record<string,string>)[s.review]}</p><p>Texto original de IA: {s.originalText}</p><label htmlFor={`edit-${s.id}`}>Revisar texto de IA</label><textarea key={`${restoreVersion}-${s.id}-${s.text}`} id={`edit-${s.id}`} defaultValue={s.text}/>{([["accepted","Aceptar"],["edited","Guardar edición"],["rejected","Rechazar"]] as const).map(([action,caption])=><button type="button" key={action} onClick={()=>{const edit=root.current?.querySelector<HTMLTextAreaElement>(`#edit-${s.id}`);try{reviewSuggestion(record.current,s.id,action,edit?.value);persist()}catch(e){setStatus((e as Error).message);edit?.focus()}}}>{caption}</button>)}</article>);
  return (<main ref={root}>
   <h1>Lectura de la realidad</h1>
   <p>Registro individual · 3° de preescolar</p>
