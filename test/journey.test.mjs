@@ -143,6 +143,16 @@ test(
       assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Edición sin guardar');
       await evaluate(`(() => { window.confirm = () => true; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await eventually("document.querySelector('.suggestion textarea').value === '¿En qué juegos ocurre?'");
+      await evaluate(`(() => { window.__confirmCalls = 0; window.confirm = () => { window.__confirmCalls++; return true; }; const transfer = new DataTransfer(); transfer.items.add(new File(['invalid'], 'bad.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await eventually("document.querySelector('#status').textContent.includes('No se restauró')");
+      assert.equal(await evaluate('window.__confirmCalls'), 0);
+      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), '¿En qué juegos ocurre?');
+      await evaluate(`(() => { window.__originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('storage unavailable'); }; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await eventually("document.querySelector('#status').textContent.includes('storage unavailable')");
+      assert.equal(await evaluate('window.__confirmCalls'), 1);
+      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), '¿En qué juegos ocurre?');
+      assert.equal(await evaluate("document.querySelector('#restore').value"), '');
+      await evaluate('Storage.prototype.setItem = window.__originalSetItem');
       const updatedBackup = JSON.parse(backup);
       updatedBackup.suggestions[0].text = 'Texto restaurado';
       await evaluate(`(async () => {
