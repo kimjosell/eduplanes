@@ -4,7 +4,7 @@ import {
   intake,
   sectionOrigins,
   requiredAnswers,
-} from "./record.mjs";
+} from "./record.ts";
 
 export function exportBackup(record) {
   validate(record);

@@ -6,7 +6,7 @@ import {
   saveRecord,
   reviewSuggestion,
   approveRecord,
-} from "../record.mjs";
+} from "../record.ts";
 
 test("a teacher can reopen and edit a saved Lectura de la realidad draft", () => {
   const data = new Map();

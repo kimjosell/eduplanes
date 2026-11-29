@@ -86,10 +86,10 @@ export function loadRecord(storage) {
     !record.sections ||
     Object.keys(record.answers).sort().join() !== answerKeys ||
     Object.keys(record.sections).sort().join() !== sectionKeys ||
-    !Object.values(record.answers).every(
+    !Object.values(record.answers as Record<string, any>).every(
       (value) => value && typeof value.text === "string",
     ) ||
-    !Object.values(record.sections).every(
+    !Object.values(record.sections as Record<string, any>).every(
       (value) => value && typeof value.text === "string",
     ) ||
     !Array.isArray(record.suggestions)

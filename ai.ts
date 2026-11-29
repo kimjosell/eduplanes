@@ -4,7 +4,7 @@ export async function requestSuggestions(
   approvedContext = "",
 ) {
   const answers = Object.fromEntries(
-    Object.entries(record.answers).map(([key, value]) => [
+    Object.entries(record.answers as Record<string, any>).map(([key, value]) => [
       key,
       typeof value === "string" ? value : value.text,
     ]),

@@ -200,6 +200,18 @@ test(
         "window.__offlineDownload?.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'",
       );
       assert.ok(await evaluate("window.__offlineDownload.size > 1000"));
+      await evaluate(`(() => {
+        const field = document.getElementById('learning'); field.value = 'Edición sin conexión.';
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      })()`);
+      await evaluate(`(async () => {
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json', { type: 'application/json' }));
+        const input = document.getElementById('restore'); input.files = transfer.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      })()`);
+      await eventually("document.querySelector('#status').textContent === 'Respaldo restaurado.'");
+      assert.equal(await evaluate("document.getElementById('learning').value"), 'Reconocen letras.');
       await evaluate(
         "window.confirm = () => true; document.getElementById('samples').click()",
       );

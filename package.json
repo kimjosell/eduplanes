@@ -1,1 +1,20 @@
-{"private":true,"type":"module","scripts":{"test":"node --test","server":"node server.mjs"},"dependencies":{"openai":"^7.60.0"}}
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run build && node --test",
+    "server": "npm run build && node server.mjs",
+    "build": "tsc --noEmit && esbuild app.tsx --bundle --format=esm --outfile=app.js --minify"
+  },
+  "dependencies": {
+    "openai": "^7.60.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

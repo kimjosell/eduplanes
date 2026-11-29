@@ -104,10 +104,7 @@ export function createServer(generate = openaiSuggestions) {
       const files = {
         "/": ["index.html", "text/html"],
         "/index.html": ["index.html", "text/html"],
-        "/app.mjs": ["app.mjs", "text/javascript"],
-        "/record.mjs": ["record.mjs", "text/javascript"],
-        "/ai.mjs": ["ai.mjs", "text/javascript"],
-        "/export.mjs": ["export.mjs", "text/javascript"],
+        "/app.js": ["app.js", "text/javascript"],
         "/vendor/docx-9.6.1.iife.js": [
           "vendor/docx-9.6.1.iife.js",
           "text/javascript",

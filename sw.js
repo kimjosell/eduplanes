@@ -1,11 +1,8 @@
-const CACHE = "eduplanes-ai-export-v1";
+const CACHE = "eduplanes-react-v2";
 const FILES = [
   "./",
   "./index.html",
-  "./app.mjs",
-  "./record.mjs",
-  "./ai.mjs",
-  "./export.mjs",
+  "./app.js",
   "./vendor/docx-9.6.1.iife.js",
 ];
 self.addEventListener("install", (event) => {

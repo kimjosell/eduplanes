@@ -1,9 +1,4 @@
-<!doctype html>
-<html lang="es-MX">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eduplanes — Lectura de la realidad</title>
-<style>
+<!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eduplanes — Lectura de la realidad</title><style>
   body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: auto; padding: 1.5rem; color: #18342f; background: #fafbf8; }
   h1 { line-height: 1.2; } fieldset { border: 1px solid #b9cbc3; border-radius: .6rem; margin: 1.5rem 0; padding: 1rem; }
   legend { font-weight: 700; font-size: 1.2rem; } label { display: block; margin: 1rem 0 .3rem; font-weight: 600; }
@@ -11,53 +6,4 @@
   textarea:focus-visible { outline: 3px solid #146e55; } .notice { padding: 1rem; border-left: 4px solid #ad671f; background: #fff6e9; }
   .hint { color: #3f5f54; } #status { min-height: 1.5rem; } button { font: inherit; padding: .65rem 1rem; margin: .25rem; }
   .suggestion { border: 1px solid #b9cbc3; padding: .75rem; margin: .75rem 0; } .suggestion p { margin: .4rem 0; }
-</style>
-<main>
-  <h1>Lectura de la realidad</h1>
-  <p>Registro individual · 3° de preescolar</p>
-  <p class="notice">Describe al grupo; no escribas nombres ni datos que permitan identificar a una niña o niño.</p>
-  <p class="notice">Este borrador se guarda solo en este navegador. Si borras los datos del navegador o cambias de dispositivo, puedes perderlo. Descarga una copia de respaldo con frecuencia.</p>
-  <p id="status" role="status" aria-live="polite"></p>
-  <form id="record">
-    <fieldset><legend>Observaciones del grupo</legend>
-      <label for="learning">¿Qué aprendizajes o avances has observado en el grupo recientemente? (obligatoria)</label><textarea id="learning" required></textarea>
-      <label for="difficulties">¿En qué actividades o situaciones has notado dificultades que se repiten en el grupo? ¿Qué viste o escuchaste? (obligatoria)</label><textarea id="difficulties" required></textarea>
-      <label for="interests">¿Qué intereses, preguntas o formas de participar has observado en las niñas y los niños?</label><textarea id="interests"></textarea>
-    </fieldset>
-    <fieldset><legend>Familias y comunidad</legend>
-      <p class="hint">Si no tienes información, puedes escribir “No lo sé todavía”.</p>
-      <label for="families">¿Qué características de las familias o la comunidad ayudan a comprender la vida cotidiana del grupo?</label><textarea id="families"></textarea>
-      <label for="community">¿Hay alguna situación de la comunidad que esté influyendo en la asistencia, participación o aprendizaje del grupo? ¿Cómo lo has notado?</label><textarea id="community"></textarea>
-    </fieldset>
-    <fieldset><legend>Recursos y barreras</legend>
-      <label for="resources">¿Con qué espacios, materiales o apoyos cuenta la escuela para trabajar con este grupo? (obligatoria)</label><textarea id="resources" required></textarea>
-      <label for="barriers">¿Qué limitaciones de tiempo, espacio, materiales o apoyo afectan el trabajo con el grupo?</label><textarea id="barriers"></textarea>
-      <label for="strengths">¿Qué fortalezas tuyas o de otras personas de la escuela podrían ayudar a atender una de estas situaciones?</label><textarea id="strengths"></textarea>
-    </fieldset>
-    <fieldset><legend>Registro de Lectura de la realidad</legend>
-      <p class="hint">Escribe observaciones y tus explicaciones en espacios separados. Tus respuestas anteriores permanecen disponibles arriba.</p>
-      <label for="context">Contexto del grupo y la escuela · interpretación de la docente</label><textarea id="context"></textarea>
-      <label for="observations">Observaciones de la docente · lo que viste o escuchaste</label><textarea id="observations"></textarea>
-      <label for="interpretations">Interpretaciones de la docente · lo que crees que puede significar</label><textarea id="interpretations"></textarea>
-      <label for="resourcesAndBarriers">Recursos y barreras · interpretación de la docente</label><textarea id="resourcesAndBarriers"></textarea>
-      <label for="challenges">Situaciones o desafíos relevantes · interpretación de la docente</label><textarea id="challenges"></textarea>
-      <h2>Preguntas y posibilidades de IA</h2>
-      <p class="hint">La IA necesita conexión. Revisa el contexto antes de enviarlo; las sugerencias no son observaciones ni diagnósticos del grupo.</p>
-      <button type="button" id="samples">Pedir sugerencias de IA</button>
-      <div id="suggestions"></div>
-      <label for="conclusions">Conclusiones de la docente</label><textarea id="conclusions"></textarea>
-    </fieldset>
-    <button type="submit">Guardar borrador</button>
-    <button type="button" id="approve">Aprobar registro</button>
-    <p id="approval" role="status" aria-live="polite"></p>
-  </form>
-  <section aria-label="Respaldo y exportación">
-    <h2>Respaldo y documento</h2>
-    <button id="backup" type="button">Descargar respaldo editable (.json)</button>
-    <label for="restore">Restaurar respaldo (.json)</label><input id="restore" type="file" accept=".json,application/json">
-    <button id="docx" type="button">Descargar documento (.docx)</button>
-  </section>
-</main>
-<script src="./vendor/docx-9.6.1.iife.js"></script>
-<script type="module" src="./app.mjs"></script>
-</html>
+</style><div id="root"></div><script src="./vendor/docx-9.6.1.iife.js"></script><script type="module" src="./app.js"></script></html>

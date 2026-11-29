@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "../server.mjs";
-import { requestSuggestions } from "../ai.mjs";
-import { createRecord } from "../record.mjs";
+import { requestSuggestions } from "../ai.ts";
+import { createRecord } from "../record.ts";
 
 const answers = {
   learning: "El grupo reconoce letras.",
@@ -156,8 +156,7 @@ test("same-origin app serves AI and offline export assets", async () => {
     async (base) => {
       for (const path of [
         "/",
-        "/ai.mjs",
-        "/export.mjs",
+        "/app.js",
         "/vendor/docx-9.6.1.iife.js",
         "/sw.js",
       ]) {

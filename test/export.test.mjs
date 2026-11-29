@@ -1,12 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRecord, loadRecord, saveRecord } from "../record.mjs";
+import { createRecord, loadRecord, saveRecord } from "../record.ts";
 import {
   exportBackup,
   importBackup,
   restoreBackup,
   createDocx,
-} from "../export.mjs";
+} from "../export.ts";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { execFileSync } from "node:child_process";
