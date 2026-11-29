@@ -23,8 +23,8 @@ test('local configuration reaches the provider without exposing its credential',
   for (const file of ['package.json', 'tsconfig.json', 'server.mjs', 'app.tsx', 'ai.ts', 'record.ts', 'export.ts']) await copyFile(resolve(file), join(dir, file));
   await symlink(resolve('node_modules'), join(dir, 'node_modules'));
   const env = { ...process.env }; delete env.OPENAI_API_KEY; delete env.OPENAI_BASE_URL; delete env.PORT;
-  const child = spawn(process.execPath, ['--env-file-if-exists=.env', resolve('server.mjs')], { cwd: dir, env, stdio: 'ignore' });
-  child.unref();
+  const child = spawn('npm', ['run', 'server'], { cwd: dir, env, stdio: 'ignore', detached: true });
+  const exited = new Promise(resolve => child.once('exit', resolve));
   try {
     let response;
     for (let i = 0; i < 200; i++) {
@@ -37,6 +37,7 @@ test('local configuration reaches the provider without exposing its credential',
     assert.doesNotMatch(await response.text(), /fake-local-key/);
   } finally {
     try { process.kill(-child.pid, 'SIGTERM'); } catch {}
+    await exited;
     provider.closeAllConnections();
     await new Promise(resolve => provider.close(resolve)); await rm(dir, { recursive: true, force: true });
   }
