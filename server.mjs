@@ -32,7 +32,7 @@ const validItems = (items) =>
       const client = new OpenAI();
 
       const response = await client.responses.create({
-        model: process.env.OPENAI_MODEL || "gpt-6-luna",
+        model: process.env.OPENAI_MODEL || "gpt-5-mini",
         reasoning: { effort: "low" },
         store: false,
         instructions: `
@@ -41,7 +41,9 @@ const validItems = (items) =>
           Genera como máximo tres preguntas o posibilidades.
           Nunca generes diagnósticos ni evaluaciones individuales.
           No inventes hechos que no aparezcan en el contexto.
-          Escribe en español y responde únicamente con JSON.
+          Escribe en español y responde únicamente con JSON en este formato exacto:
+          {"suggestions":[{"kind":"question" o "possibility","text":"texto"}]}.
+          Si falta contexto, responde {"suggestions":[],"needMoreContext":"pregunta"}.
         `,
         input: JSON.stringify(input),
         max_output_tokens: 600,

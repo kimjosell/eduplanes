@@ -9,9 +9,12 @@ import { join, resolve } from 'node:path';
 const listen = server => new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 
 test('local configuration reaches the provider without exposing its credential', { timeout: 15000 }, async () => {
-  let authorization;
-  const provider = createServer((req, res) => {
+  let authorization, model;
+  const provider = createServer(async (req, res) => {
     authorization = req.headers.authorization;
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    model = JSON.parse(body).model;
     res.writeHead(500, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ error: { message: 'simulated error' } }));
   });
@@ -22,7 +25,7 @@ test('local configuration reaches the provider without exposing its credential',
   await writeFile(join(dir, '.env'), `OPENAI_API_KEY=fake-local-key\nOPENAI_BASE_URL=http://127.0.0.1:${provider.address().port}/v1\nPORT=${port}\n`);
   for (const file of ['package.json', 'tsconfig.json', 'server.mjs', 'app.tsx', 'ai.ts', 'record.ts', 'export.ts']) await copyFile(resolve(file), join(dir, file));
   await symlink(resolve('node_modules'), join(dir, 'node_modules'));
-  const env = { ...process.env }; delete env.OPENAI_API_KEY; delete env.OPENAI_BASE_URL; delete env.PORT;
+  const env = { ...process.env }; delete env.OPENAI_API_KEY; delete env.OPENAI_BASE_URL; delete env.OPENAI_MODEL; delete env.PORT;
   const child = spawn('npm', ['run', 'server'], { cwd: dir, env, stdio: 'ignore', detached: true });
   const exited = new Promise(resolve => child.once('exit', resolve));
   try {
@@ -34,6 +37,7 @@ test('local configuration reaches the provider without exposing its credential',
     assert.ok(response, 'server starts');
     assert.equal(response.status, 502);
     assert.equal(authorization, 'Bearer fake-local-key');
+    assert.equal(model, 'gpt-5-mini');
     assert.doesNotMatch(await response.text(), /fake-local-key/);
   } finally {
     try { process.kill(-child.pid, 'SIGTERM'); } catch {}

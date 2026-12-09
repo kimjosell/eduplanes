@@ -11,3 +11,7 @@ The default five triage labels are used. See `docs/agents/triage-labels.md`.
 ### Domain docs
 
 This is a single-context repository. See `docs/agents/domain.md`.
+
+### System map
+
+For architecture, file relationships, and change impact, start at [`map/AGENTS.md`](map/AGENTS.md).
