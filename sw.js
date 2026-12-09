@@ -1,4 +1,4 @@
-const CACHE = "eduplanes-react-v2";
+const CACHE = "eduplanes-react-v3";
 const FILES = [
   "./",
   "./index.html",

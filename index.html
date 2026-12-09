@@ -1,9 +1,64 @@
 <!doctype html><html lang="es-MX"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Eduplanes — Lectura de la realidad</title><style>
-  body { font: 1rem/1.5 system-ui, sans-serif; max-width: 48rem; margin: auto; padding: 1.5rem; color: #18342f; background: #fafbf8; }
-  h1 { line-height: 1.2; } fieldset { border: 1px solid #b9cbc3; border-radius: .6rem; margin: 1.5rem 0; padding: 1rem; }
-  legend { font-weight: 700; font-size: 1.2rem; } label { display: block; margin: 1rem 0 .3rem; font-weight: 600; }
-  textarea { box-sizing: border-box; width: 100%; min-height: 5rem; padding: .6rem; font: inherit; border: 1px solid #607c70; border-radius: .4rem; }
-  textarea:focus-visible { outline: 3px solid #146e55; } .notice { padding: 1rem; border-left: 4px solid #ad671f; background: #fff6e9; }
-  .hint { color: #3f5f54; } #status { min-height: 1.5rem; } button { font: inherit; padding: .65rem 1rem; margin: .25rem; }
-  .suggestion { border: 1px solid #b9cbc3; padding: .75rem; margin: .75rem 0; } .suggestion p { margin: .4rem 0; }
-</style><div id="root"></div><script src="./vendor/docx-9.6.1.iife.js"></script><script type="module" src="./app.js"></script></html>
+  :root { --ink: #18342f; --bg: #fafbf8; --line: #d5e0da; --field: #607c70; --accent: #146e55; --muted: #3f5f54; --tint: #edf3ef; --warn: #ad671f; --warn-bg: #fff6e9; --error: #a1260d; }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 1.125rem/1.55 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 42rem; margin: auto; padding: 2rem 1.25rem 4rem; }
+  main > header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; }
+  h1 { font-size: 1.1rem; margin: 0; } h1 small { display: block; font-weight: 400; color: var(--muted); font-size: .85rem; }
+  h2 { font-size: 1.9rem; line-height: 1.15; letter-spacing: -.02em; margin: .25rem 0 .5rem; text-wrap: balance; }
+  h3 { margin: 2rem 0 0; font-size: 1.2rem; }
+  .steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: .4rem; list-style: none; padding: 0; margin: 1.25rem 0 2rem; }
+  .steps button { width: 100%; min-height: 2.75rem; border: 0; background: none; padding: .25rem 0; font: inherit; font-size: .85rem; color: var(--muted); text-align: left; cursor: pointer; }
+  .steps button::before { content: ""; display: block; height: 6px; border-radius: 6px; background: var(--line); margin-bottom: .4rem; }
+  .steps button[data-done]::before { background: #8fbfae; }
+  .steps button[aria-current]::before { background: var(--accent); }
+  .steps button[aria-current] { color: var(--ink); font-weight: 700; }
+  @media (max-width: 34rem) { .steps button span { display: none; } }
+  .eyebrow { margin: 0; font-size: .9rem; font-weight: 600; color: var(--muted); }
+  .field { margin: 1.5rem 0 0; }
+  label { display: block; margin-bottom: .4rem; font-weight: 600; }
+  .req { font-weight: 400; color: var(--warn); font-size: .85em; }
+  textarea { width: 100%; min-height: 5.5rem; field-sizing: content; padding: .7rem .8rem; font: inherit; color: inherit; background: #fff; border: 1px solid #a9bcb3; border-radius: .5rem; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px #b9d6cb; }
+  textarea[aria-invalid] { border-color: var(--error); }
+  :is(button, a, input):focus-visible, .eyebrow:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .btn { min-height: 2.75rem; padding: 0 1.1rem; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 1px solid #a9bcb3; border-radius: .5rem; cursor: pointer; }
+  .btn.primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .btn.ghost { background: transparent; border-color: transparent; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  @media (hover: hover) and (pointer: fine) { .btn:not(:disabled):hover { background: var(--tint); } .btn.primary:not(:disabled):hover { background: #0f5a45; } }
+  label.btn { display: inline-flex; align-items: center; margin: 0; }
+  .link { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
+  .hint { color: var(--muted); margin: .25rem 0 .75rem; }
+  .example { margin: .4rem 0 0; font-size: .875rem; color: var(--muted); }
+  .error { margin: .4rem 0 0; font-size: .9rem; font-weight: 600; color: var(--error); }
+  .callout { display: grid; gap: .25rem; margin: 0 0 1.25rem; padding: .9rem 1rem; background: var(--warn-bg); border: 1px solid #ecd9b8; border-radius: .6rem; font-size: .9rem; }
+  .badge { display: inline-block; margin: .5rem 0 1rem; padding: .25rem .7rem; border-radius: .5rem; font-size: .85rem; font-weight: 600; color: #7a4510; background: var(--warn-bg); }
+  .badge[data-ok] { color: #0d4d3b; background: #dcefe6; }
+  .checks { padding-left: 1.25rem; margin: .5rem 0 1.5rem; } .checks li { padding: .4rem 0; }
+  .ready { font-weight: 600; color: #0d4d3b; }
+  .saved { font-size: .85rem; color: var(--muted); }
+  .status { min-height: 1.5rem; margin: 1.5rem 0 0; font-size: .9rem; color: var(--muted); }
+  .reminder { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin: 0 0 1.5rem; padding: .6rem 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .6rem; }
+  .reminder:empty { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; } .reminder .row { margin: 0; }
+  .suggestion { margin-top: 1rem; padding: 1rem; border: 1px dashed var(--field); border-radius: .75rem; background: var(--bg); }
+  .suggestion header { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem; font-size: .8rem; font-weight: 700; color: var(--muted); }
+  .suggestion-text { margin: .6rem 0; font-size: 1.05rem; }
+  .suggestion[data-review="rejected"] .suggestion-text { color: var(--muted); text-decoration: line-through; }
+  .chip { padding: 0 .5rem; border-radius: 999px; background: var(--tint); }
+  .chip[data-review="pending"] { background: var(--warn-bg); color: #7a4510; }
+  .chip[data-review="accepted"], .chip[data-review="edited"] { background: #dcefe6; color: #0d4d3b; }
+  dialog.send { width: min(36rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.5rem; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: .75rem; }
+  dialog.send::backdrop { background: rgba(24, 52, 47, .45); }
+  dialog.send h2 { margin: 0 0 .5rem; font-size: 1.3rem; }
+  dialog.send dl { max-height: 40vh; overflow: auto; margin: 1rem 0; padding: .25rem 1rem .75rem; background: var(--bg); border: 1px solid var(--line); border-radius: .5rem; }
+  dialog.send dt { margin-top: .6rem; font-size: .85rem; font-weight: 700; } dialog.send dd { margin: 0; }
+  .check { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0; cursor: pointer; }
+  .check input { flex: none; width: 1.3rem; height: 1.3rem; margin-top: .15rem; accent-color: var(--accent); }
+  .exports { display: grid; gap: .6rem; justify-items: start; margin-top: 1rem; } .exports .example { margin: -.2rem 0 .4rem; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .sr-only:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+</style><div id="root"></div><script type="module" src="./app.js"></script></html>

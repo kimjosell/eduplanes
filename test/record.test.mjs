@@ -41,6 +41,54 @@ test("a teacher can reopen and edit a saved Lectura de la realidad draft", () =>
   );
 });
 
+test("a teacher can reopen a legacy draft with current text and evidence origins", () => {
+  const data = new Map([
+    [
+      "eduplanes-record-v1",
+      JSON.stringify({
+        version: 1,
+        phase: "Lectura de la realidad",
+        grade: "3° de preescolar",
+        answers: {
+          learning: "El grupo reconoce sus nombres.",
+          difficulties: "Confunden sonidos iniciales.",
+          interests: "Participan en juegos de palabras.",
+          families: "Las familias leen en casa.",
+          community: "La comunidad tiene una biblioteca.",
+          resources: "Tenemos biblioteca de aula.",
+          barriers: "Falta tiempo para practicar.",
+          strengths: "Hay colaboración docente.",
+        },
+        sections: {
+          context: "El grupo necesita más oportunidades.",
+          observations: "Observé interés por los cuentos.",
+          interpretations: "Conviene observar la práctica.",
+          resourcesAndBarriers: "La biblioteca está disponible.",
+          challenges: "Ampliar la lectura compartida.",
+          conclusions: "La lectura guiada es una posibilidad.",
+        },
+        suggestions: [],
+        approval: "needs-approval",
+      }),
+    ],
+  ]);
+  const storage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+
+  const reopened = loadRecord(storage);
+
+  assert.deepEqual(reopened.answers.learning, {
+    text: "El grupo reconoce sus nombres.",
+    origin: "teacher-observation",
+  });
+  assert.deepEqual(reopened.sections.interpretations, {
+    text: "Conviene observar la práctica.",
+    origin: "teacher-interpretation",
+  });
+});
+
 test("a teacher can review every AI suggestion without changing its origin", () => {
   const record = createRecord();
   record.suggestions = [
@@ -100,6 +148,28 @@ test("a teacher can review every AI suggestion without changing its origin", () 
       },
     ],
   );
+});
+
+test("incompatible saved data is rejected instead of becoming a blank record", () => {
+  const saved = JSON.stringify({ version: 1, answers: {} });
+  const data = new Map([["eduplanes-record-v1", saved]]);
+  const storage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+  };
+
+  assert.throws(() => loadRecord(storage));
+  assert.equal(data.get("eduplanes-record-v1"), saved);
+});
+
+test("whitespace-only required answers prevent teacher approval", () => {
+  const record = createRecord();
+  record.answers.learning.text = "   ";
+  record.answers.difficulties.text = "Observé confusión de sonidos.";
+  record.answers.resources.text = "Biblioteca de aula.";
+
+  assert.throws(() => approveRecord(record));
+  assert.equal(record.approval, "needs-approval");
 });
 
 test("approval requires required answers and no pending suggestions, and content edits invalidate it", () => {

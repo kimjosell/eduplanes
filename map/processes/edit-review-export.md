@@ -19,7 +19,7 @@ Approval is a deliberate gate: exported suggestions include only accepted or edi
 
 ## Steps
 
-1. Form input saves the record and resets approval. `app.tsx:15-18`
+1. Form input saves the record after a short pause and resets approval when text changed. `app.tsx:149-160,240`
 2. `approveRecord` requires required answers and no pending suggestions. `record.ts:112-121`
 3. Export validates before serializing, restoring, or creating DOCX. `export.ts:9-35`
 4. DOCX includes only reviewed suggestions. `export.ts:78-92`
