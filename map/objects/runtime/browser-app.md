@@ -16,9 +16,10 @@ The browser is the user-controlled boundary: it confirms the context before send
 
 ## Shape
 
-- Loads from `localStorage`, persists on form input, and registers `sw.js`. `app.tsx:14-16`
-- Confirms the answers and approved context before requesting AI suggestions. `app.tsx:17`
-- Disables editing when the saved draft is incompatible until a backup is restored. `app.tsx:14,21`
+- Loads from `localStorage`, saves form input after a short pause (and before every action or when the page is hidden), and registers `sw.js`. `app.tsx:125,149-165,240`
+- Shows the answers and approved context in a preview dialog and requires a no-identifying-data checkbox before requesting AI suggestions. `app.tsx:170-178`
+- Shows only a restore option when the saved draft is incompatible, until a backup is opened. `app.tsx:193,216`
+- Loads the DOCX library only on first export. `app.tsx:60-67`
 
 ## Connected to
 

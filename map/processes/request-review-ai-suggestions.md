@@ -19,7 +19,7 @@ The provider is not allowed to silently become the author: the client preserves 
 
 ## Steps
 
-1. The browser confirms the context before requesting suggestions. `app.tsx:17`
+1. The browser previews the context and requires confirmation before requesting suggestions. `app.tsx:170-178`
 2. The client sends answers and approved context with a timeout. `ai.ts:1-19`
 3. The server validates request fields and rejects obvious contact details. `server.mjs:45-104`
 4. The client validates at most three typed items and stores them as pending. `ai.ts:21-54`

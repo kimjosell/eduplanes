@@ -104,22 +104,28 @@ test(
         "document.querySelector('#approval')?.textContent.includes('pendiente')",
       );
       await evaluate(`(() => {
-      window.confirm = () => true;
       for (const [id, text] of Object.entries({ learning: 'Reconocen letras.', difficulties: 'Escuché confusión de sonidos.', resources: 'Tenemos libros.' })) {
         const field = document.getElementById(id); field.value = text; field.dispatchEvent(new Event('input', { bubbles: true }));
       }
       document.getElementById('samples').click();
     })()`);
+      assert.match(await eventually("document.querySelector('dialog.send')?.open && document.querySelector('dialog.send dl').textContent"), /Reconocen letras/);
+      await eventually("document.querySelector('dialog.send')?.open && document.getElementById('send').disabled");
+      await evaluate("document.getElementById('send-confirm').click()");
+      await eventually("!document.getElementById('send').disabled");
+      await evaluate("document.getElementById('send').click()");
       await eventually("document.querySelectorAll('.suggestion').length === 2");
       assert.match(
         await evaluate("document.querySelector('.suggestion').textContent"),
-        /Sugerencia de IA.*Pendiente/,
+        /Sugerencia de IA.*Por revisar/,
       );
+      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(button => button.textContent === 'Editar').click()");
+      await eventually("!!document.querySelector('.suggestion textarea')");
       await evaluate(`(() => {
       const cards = document.querySelectorAll('.suggestion');
       cards[0].querySelector('textarea').value = '¿En qué juegos ocurre?';
-      [...cards[0].querySelectorAll('button')].find(button => button.textContent === 'Guardar edición').click();
-      [...document.querySelectorAll('.suggestion')[1].querySelectorAll('button')].find(button => button.textContent === 'Rechazar').click();
+      [...cards[0].querySelectorAll('button')].find(button => button.textContent === 'Guardar').click();
+      [...cards[1].querySelectorAll('button')].find(button => button.textContent === 'Descartar').click();
       document.getElementById('approve').click();
     })()`);
       assert.match(
@@ -138,19 +144,19 @@ test(
         "¿Cuándo ocurre la dificultad?",
       );
       assert.equal(parsed.suggestions[1].review, "rejected");
-      await evaluate(`(() => { window.__cancelConfirmation = false; window.confirm = () => { window.__cancelConfirmation = true; return false; }; document.querySelector('.suggestion textarea').value = 'Edición sin guardar'; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+      await evaluate(`(() => { window.__cancelConfirmation = false; window.confirm = () => { window.__cancelConfirmation = true; return false; }; document.getElementById('interests').value = 'Edición sin guardar'; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await eventually("window.__cancelConfirmation && document.querySelector('#restore').value === ''");
-      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Edición sin guardar');
+      assert.equal(await evaluate("document.getElementById('interests').value"), 'Edición sin guardar');
       await evaluate(`(() => { window.confirm = () => true; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-      await eventually("document.querySelector('.suggestion textarea').value === '¿En qué juegos ocurre?'");
+      await eventually("document.querySelector('.suggestion-text').textContent === '¿En qué juegos ocurre?'");
       await evaluate(`(() => { window.__confirmCalls = 0; window.confirm = () => { window.__confirmCalls++; return true; }; const transfer = new DataTransfer(); transfer.items.add(new File(['invalid'], 'bad.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-      await eventually("document.querySelector('#status').textContent.includes('No se restauró')");
+      await eventually("document.querySelector('#status').textContent.includes('No se abrió la copia')");
       assert.equal(await evaluate('window.__confirmCalls'), 0);
-      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), '¿En qué juegos ocurre?');
+      assert.equal(await evaluate("document.querySelector('.suggestion-text').textContent"), '¿En qué juegos ocurre?');
       await evaluate(`(() => { window.__originalSetItem = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('storage unavailable'); }; const transfer = new DataTransfer(); transfer.items.add(new File([${JSON.stringify(backup)}], 'backup.json')); const input = document.getElementById('restore'); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`);
       await eventually("document.querySelector('#status').textContent.includes('storage unavailable')");
       assert.equal(await evaluate('window.__confirmCalls'), 1);
-      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), '¿En qué juegos ocurre?');
+      assert.equal(await evaluate("document.querySelector('.suggestion-text').textContent"), '¿En qué juegos ocurre?');
       assert.equal(await evaluate("document.querySelector('#restore').value"), '');
       await evaluate('Storage.prototype.setItem = window.__originalSetItem');
       const updatedBackup = JSON.parse(backup);
@@ -161,9 +167,13 @@ test(
         const input = document.getElementById('restore'); input.files = transfer.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
-      await eventually("document.querySelector('.suggestion textarea').value === 'Texto restaurado'");
-      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(b => b.textContent === 'Guardar edición').click()");
-      assert.equal(await evaluate("document.querySelector('.suggestion textarea').value"), 'Texto restaurado');
+      await eventually("document.querySelector('.suggestion-text').textContent === 'Texto restaurado'");
+      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(b => b.textContent === 'Cambiar decisión').click()");
+      await eventually("[...document.querySelector('.suggestion').querySelectorAll('button')].some(b => b.textContent === 'Editar')");
+      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(b => b.textContent === 'Editar').click()");
+      assert.equal(await eventually("document.querySelector('.suggestion textarea')?.value"), 'Texto restaurado');
+      await evaluate("[...document.querySelector('.suggestion').querySelectorAll('button')].find(b => b.textContent === 'Guardar').click()");
+      await eventually("!document.querySelector('.suggestion textarea')");
       await evaluate(
         `(() => { const field = document.getElementById('learning'); field.value = 'Cambio temporal.'; field.dispatchEvent(new Event('input', { bubbles: true })); })()`,
       );
@@ -174,7 +184,7 @@ test(
       input.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
       await eventually(
-        "document.querySelector('#status').textContent === 'Respaldo restaurado.'",
+        "document.querySelector('#status').textContent === 'Copia de seguridad abierta.'",
       );
       assert.equal(
         await evaluate("document.getElementById('learning').value"),
@@ -186,26 +196,27 @@ test(
         const input = document.getElementById('restore'); input.files = transfer.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
-      await eventually("document.querySelector('#status').textContent.includes('No se restauró el respaldo')");
+      await eventually("document.querySelector('#status').textContent.includes('No se abrió la copia de seguridad')");
       assert.equal(await evaluate("document.getElementById('learning').value"), 'Reconocen letras.');
       await evaluate(`(() => {
         window.__savedCreateObjectURL = URL.createObjectURL;
         URL.createObjectURL = () => { throw new Error('download unavailable'); };
         document.getElementById('backup').click();
       })()`);
-      await eventually("document.querySelector('#status').textContent === 'No se pudo descargar el respaldo.'");
+      await eventually("document.querySelector('#status').textContent === 'No se pudo descargar la copia de seguridad.'");
       await evaluate("URL.createObjectURL = window.__savedCreateObjectURL");
-      await evaluate(`(() => {
-        window.__savedDocx = window.docx;
-        window.docx = undefined;
-        document.getElementById('docx').click();
-      })()`);
-      await eventually("document.querySelector('#status').textContent === 'No se pudo crear el documento.'");
-      await evaluate("window.docx = window.__savedDocx");
+      assert.equal(await evaluate("!document.querySelector('script[src*=docx]') && typeof window.docx?.Packer"), "undefined", "Word library is not loaded until export");
       await evaluate("document.getElementById('docx').click()");
       await eventually(
         "window.__download?.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'",
       );
+      await evaluate(`(() => {
+        window.__savedDocx = window.docx;
+        window.docx = Object.create(window.docx, { Packer: { value: { toBlob: () => Promise.reject(new Error('broken')) } } });
+        document.getElementById('docx').click();
+      })()`);
+      await eventually("document.querySelector('#status').textContent === 'No se pudo crear el documento.'");
+      await evaluate("window.docx = window.__savedDocx");
       const docxBase64 = await evaluate(`(async () => {
       const bytes = new Uint8Array(await window.__download.arrayBuffer());
       let binary = ''; for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -275,11 +286,13 @@ test(
         const input = document.getElementById('restore'); input.files = transfer.files;
         input.dispatchEvent(new Event('change', { bubbles: true }));
       })()`);
-      await eventually("document.querySelector('#status').textContent === 'Respaldo restaurado.'");
+      await eventually("document.querySelector('#status').textContent === 'Copia de seguridad abierta.'");
       assert.equal(await evaluate("document.getElementById('learning').value"), 'Reconocen letras.');
-      await evaluate(
-        "window.confirm = () => true; document.getElementById('samples').click()",
-      );
+      await evaluate("document.getElementById('samples').click()");
+      await eventually("document.querySelector('dialog.send')?.open && document.getElementById('send').disabled");
+      await evaluate("document.getElementById('send-confirm').click()");
+      await eventually("!document.getElementById('send').disabled");
+      await evaluate("document.getElementById('send').click()");
       await eventually(
         "document.querySelector('#status').textContent === 'No se pudieron generar sugerencias. Inténtalo de nuevo.'",
       );
