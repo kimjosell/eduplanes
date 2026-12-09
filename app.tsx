@@ -261,10 +261,12 @@ function App() {
             {INTAKE.map(([id, , short]) => <React.Fragment key={id}><dt>{short}</dt><dd>{value(id).trim() || <em>Sin respuesta</em>}</dd></React.Fragment>)}
             {approved && <><dt>Contexto aprobado</dt><dd>{r.sections.context.text.trim() || <em>Sin respuesta</em>}</dd></>}
           </dl>
+          <div className="send-actions">
           <label className="check"><input type="checkbox" id="send-confirm" checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />Confirmo que no incluye nombres ni datos que identifiquen a una niña o niño.</label>
           <div className="row">
             <button type="button" className="btn primary" id="send" disabled={!confirmed} onClick={send}>Enviar a la IA</button>
             <button type="button" className="btn ghost" onClick={() => dialog.current?.close()}>Cancelar</button>
+          </div>
           </div>
         </dialog>
         <div id="suggestions">{r.suggestions.map(s => <SuggestionCard key={`${version}-${s.id}`} s={s} onReview={review} />)}</div>

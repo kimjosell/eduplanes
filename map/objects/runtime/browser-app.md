@@ -20,6 +20,7 @@ The browser is the user-controlled boundary: it confirms the context before send
 - Shows the answers and approved context in a preview dialog and requires a no-identifying-data checkbox before requesting AI suggestions. `app.tsx:170-178`
 - Shows only a restore option when the saved draft is incompatible, until a backup is opened. `app.tsx:193,216`
 - Loads the DOCX library only on first export. `app.tsx:60-67`
+- Layout reflows without sideways scrolling from 1280px down to 320px wide (100% to 400% browser zoom); the AI preview dialog keeps its confirmation and send button pinned on short windows. `index.html`
 
 ## Connected to
 
